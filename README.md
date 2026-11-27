@@ -1,118 +1,120 @@
-# Bank-Marketing-MLOps-Pipeline-
+# Bank Marketing MLOps Pipeline
 
+An end-to-end machine learning operations project for predicting whether a bank client will subscribe to a term deposit. The project report describes an automated workflow covering data validation, ingestion, preprocessing, model training, experiment tracking, model deployment, and drift monitoring.
 
-An end-to-end machine learning pipeline that automates data ingestion,
-validation, preprocessing, model training, monitoring, and deployment for a
-bank marketing prediction model — orchestrated with Apache Airflow and
-tracked with MLflow.
+> **Repository status:** The current repository root contains the supporting Python scripts and configuration files, but the setup guide also references `dags/bank.py`, `api/app.py`, and `steamlit/main.py`, which were not present in the repository root listing when this README was reviewed. Add or restore those components before expecting the complete Airflow/API/dashboard workflow to run from a fresh clone. The architecture below documents the workflow described in the project report; it is not a claim that every component is currently packaged in this repository.
 
-## Overview
+## Project goals
 
-The pipeline takes raw bank marketing data through a full production-style
-MLOps workflow: schema setup → data validation → preprocessing → model
-training (XGBoost, tuned with Optuna) → drift monitoring → deployment behind
-a FastAPI service, with a Streamlit dashboard for interactive predictions.
+Bank telemarketing campaigns require staff time, and only a minority of contacted customers subscribe. This project explores a repeatable ML workflow that can prepare campaign data, train a model, track experiments, monitor changes in data, and expose predictions through an application layer.
 
-## Architecture
+## Workflow architecture
 
+The project report describes the following Airflow DAG sequence:
+
+```mermaid
+flowchart TD
+    A[Raw Bank Marketing data] --> B[Create database schema]
+    B --> C[Validate data - Great Expectations]
+    C --> D[Inject data into MySQL]
+    D --> E[Preprocess and engineer features]
+    E --> F[Train XGBoost model]
+    F --> G[Optuna hyperparameter optimization]
+    G --> H[Track runs and model in MLflow]
+    H --> I[Data drift monitoring - Evidently]
+    I --> J[Concept drift monitoring]
+    H --> K[Model serving - FastAPI]
+    K --> L[Interactive dashboard - Streamlit]
+    O[Apache Airflow orchestration] -. orchestrates .-> B
+    O -. orchestrates .-> C
+    O -. orchestrates .-> D
+    O -. orchestrates .-> E
+    O -. orchestrates .-> F
+    O -. orchestrates .-> I
+    O -. orchestrates .-> J
 ```
-Airflow DAG (bank_ml_full_pipeline_dag)
-  │
-  ├─ activate_env / start_docker / docker_exec   → environment + DB checks
-  ├─ mlflow_task                                  → starts MLflow tracking server
-  ├─ create_bank_bigtable      (schema_table.py)  → DB schema setup
-  ├─ ge_validate_bank_data     (ge_validation.py) → Great Expectations validation
-  ├─ data_injection            (data_injection.py)→ loads data into MySQL
-  ├─ data_preprocessing        (preprocessing.py) → cleaning & feature prep
-  ├─ model_training            (model_train.py)   → XGBoost + Optuna tuning, logged to MLflow
-  ├─ monitor_data_drift_task   (datadrift.py)      → data drift checks (Evidently)
-  └─ monitor_concept_drift_task (conceptdrift.py) → concept drift checks
 
-FastAPI (api/app.py)       → serves predictions from the MLflow "Production" model
-Streamlit (steamlit/main.py) → dashboard UI that calls the FastAPI service
-```
+### DAG task order (from the project report)
 
-## Tech Stack
+`activate_env → start_docker → docker_exec → mlflow_task → create_bank_bigtable → ge_validate_bank_data → data_injection → data_preprocessing → model_training → monitor_data_drift_task → monitor_concept_drift_task`
 
-| Layer | Tools |
+The report describes MLflow as the experiment/model registry, FastAPI as the prediction service, Streamlit as the user interface, and Evidently as the drift-monitoring tool.
+
+## Technology stack
+
+| Area | Technologies |
 |---|---|
-| Orchestration | Apache Airflow |
-| Modeling | XGBoost, Scikit-learn, Optuna |
+| Workflow orchestration | Apache Airflow |
+| Model | XGBoost, scikit-learn |
+| Hyperparameter optimization | Optuna |
 | Data validation | Great Expectations |
+| Experiment tracking and model registry | MLflow |
 | Drift monitoring | Evidently |
-| Experiment tracking | MLflow |
-| Database / caching | MySQL (MariaDB), Redis |
-| Serving | FastAPI |
-| Dashboard | Streamlit |
+| Data processing | Python, pandas, NumPy |
+| Database and cache | MySQL/MariaDB, Redis |
+| Prediction API | FastAPI, Uvicorn |
+| Interactive UI | Streamlit |
+| Packaging/runtime | Docker |
 
-## Project Structure
+## Repository contents
 
-```
-├── dags/bank.py            # Airflow DAG definition
-├── api/app.py               # FastAPI prediction service
-├── steamlit/main.py         # Streamlit dashboard
-├── schema_table.py          # DB schema creation
-├── data_injection.py        # Loads data into MySQL
-├── preprocessing.py         # Data cleaning & feature engineering
-├── model_train.py           # XGBoost training + Optuna hyperparameter search
-├── model_deploy.py          # Model deployment/aliasing in MLflow
-├── ge_validation.py         # Great Expectations data validation
-├── datadrift.py             # Data drift monitoring (Evidently)
-├── conceptdrift.py          # Concept drift monitoring
-├── airflow.cfg               # Airflow configuration
-├── webserver_config.py       # Airflow webserver configuration
-├── requirements.txt
-└── SETUP.md                  # Full step-by-step setup guide
-```
+The current root listing includes:
 
-## Setup
+| File | Purpose |
+|---|---|
+| `conceptdrift.py` | Concept drift monitoring |
+| `data_injection.py` | Loads source data into the database |
+| `datadrift.py` | Data drift monitoring |
+| `ge_validation.py` | Great Expectations validation |
+| `model_deploy.py` | MLflow model deployment/alias handling |
+| `model_train.py` | XGBoost model training and tuning |
+| `preprocessing.py` | Data preprocessing |
+| `schema_table.py` | Database schema creation |
+| `requirements.txt` | Python dependencies |
+| `SETUP.md` | Environment and setup notes |
+| `airflow.cfg` | Airflow configuration |
 
-Full setup steps (system packages, Airflow install, Docker containers for
-MySQL/Redis, running the DAG, MLflow UI, FastAPI, and Streamlit) are in
-[`SETUP.md`](./SETUP.md) — follow it in order the first time you set this up
-on a new machine.
+The DAG, API, and Streamlit paths referenced in the original setup notes should be committed to the repository (or the documentation should be updated to their actual locations) before a new contributor follows the full run instructions.
 
-Quick summary once everything is installed and containers are running:
+## Setup and execution
 
-```bash
-# Terminal A
-airflow webserver --port 8080
+Start with [SETUP.md](./SETUP.md). It documents the local environment assumptions and the current reproducibility blockers.
 
-# Terminal B
-airflow scheduler
+At a high level, a complete run is intended to:
 
-# Trigger the pipeline
-airflow dags trigger bank_ml_full_pipeline_dag
+1. Start the database and Redis services.
+2. Initialize and start the Airflow webserver and scheduler.
+3. Enable and trigger the bank marketing DAG.
+4. Monitor task execution and logs in the Airflow UI.
+5. Review experiments and model versions in MLflow.
+6. Start the prediction API after a model has been registered.
+7. Launch the Streamlit interface and send a prediction request.
 
-# Once training has completed at least once:
-cd api && uvicorn app:app --reload --port 8000        # prediction API
-cd steamlit && streamlit run main.py                   # dashboard
-```
+**Do not copy credentials from old setup notes into a public repository.** Rotate any credentials that have already been committed, move secrets into environment variables or a secret manager, and ensure local `.env` files are ignored by Git.
 
-- Airflow UI: `http://localhost:8080`
-- MLflow UI: `http://localhost:5000`
-- API health check: `http://localhost:8000/health`
-- Streamlit dashboard: `http://localhost:8501`
+## Monitoring and reproducibility
 
-## Key Features
+The report describes two monitoring stages:
 
-- Automated data validation and schema checks before training
-- Hyperparameter-tuned XGBoost model (Optuna, 50 trials)
-- Experiment tracking and model versioning via MLflow
-- Automated data drift and concept drift monitoring
-- Model serving through a FastAPI prediction endpoint
-- Redis caching layer for repeated prediction requests
-- Interactive Streamlit dashboard for making predictions
+- **Data drift:** checks whether incoming feature distributions have changed relative to the reference data.
+- **Concept drift:** checks whether the relationship between features and the target has changed.
 
-## What I Learned
+MLflow records training experiments and model versions so model runs can be compared and the deployed model can be identified.
 
-This project helped me understand how machine learning systems can move
-beyond experimentation into structured and automated production workflows —
-from data validation and orchestration to monitoring for drift after
-deployment.
+## Evidence and screenshots
 
-## Note
+Application screenshots and academic implementation evidence are maintained in the project report. Add sanitized screenshots to a repository folder such as `docs/images/` and embed them here once the image files are committed. Do not upload screenshots containing passwords, API keys, personal data, or private customer information.
 
-Some configuration values (database credentials, absolute file paths) are
-currently hardcoded for a specific local setup, as detailed in `SETUP.md`.
-Update these to match your own environment before running.
+## Limitations and next steps
+
+- Restore/commit the Airflow DAG and the API/dashboard source files referenced by the setup guide.
+- Replace machine-specific absolute paths with portable configuration.
+- Move database credentials and service settings into environment variables; rotate any credentials previously published.
+- Add a safe example environment file (placeholders only) and a clear Docker Compose configuration.
+- Add automated tests for validation, preprocessing, training, API responses, and monitoring.
+- Add sanitized workflow and UI screenshots from the actual running application.
+- Add model evaluation metrics from a reproducible run; do not rely on unverified or stale values.
+
+## Academic context
+
+Developed as a Bank Marketing MLOps project for the Data Management and Machine Learning Operations module at Sunway College / Birmingham City University. The accompanying report provides the detailed methodology, implementation evidence, analysis, and future-work discussion.
