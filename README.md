@@ -103,7 +103,7 @@ MLflow records training experiments and model versions so model runs can be comp
 
 ## Evidence and screenshots
 
-Application screenshots and academic implementation evidence are maintained in the project report. Add sanitized screenshots to a repository folder such as `docs/images/` and embed them here once the image files are committed. Do not upload screenshots containing passwords, API keys, personal data, or private customer information.
+Selected screenshots below were extracted from the accompanying project report. They document the Airflow workflow, MLflow experiment tracking, FastAPI documentation, and Streamlit prediction interface. The images are report evidence, not a claim that the current repository clone can launch every component without the missing files noted above.\n\n### Airflow DAG execution\n\n![Airflow DAG graph from the project report](docs/images/airflow-dag.webp)\n\n### MLflow experiment tracking\n\n![MLflow experiment tracking panel from the project report](docs/images/mlflow-experiments.webp)\n\n### FastAPI prediction service\n\n![FastAPI interactive documentation from the project report](docs/images/fastapi-docs.webp)\n\n### Streamlit prediction interface\n\n![Streamlit prediction form from the project report](docs/images/streamlit-prediction-form.webp)\n\nDo not upload screenshots containing passwords, API keys, personal data, or private customer information.
 
 ## Limitations and next steps
 
